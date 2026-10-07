@@ -52,3 +52,23 @@ To add multi-tenancy later:
 - Change `buildRequestContext()` in `src/lib/http/request-context.ts` so every request context includes `tenantId`.
 - Add tenant filters to every repository query in `src/repositories/productRepository.ts`, `src/repositories/reservationRepository.ts`, `src/repositories/alertRepository.ts`, `src/repositories/sessionRepository.ts`, and `src/repositories/auditLogRepository.ts`.
 - Keep the tenant filter inside repositories so routes and UI still call the same service methods.
+
+
+## Permission matrix (`src/lib/permissions/roles.ts:10-18`)
+
+| Permission | OWNER | MANAGER | CLERK |
+|---|---|---|---|
+| viewInventory | yes | yes | yes |
+| manageInventory | yes | yes | no |
+| viewAlerts, reconcileAlerts | yes | yes | no |
+| createReservation, viewReservation | yes | yes | yes |
+| manageReservationLifecycle (release, complete) | yes | yes | no |
+
+Consequences worth noticing:
+
+- A clerk can create a hold but cannot release it, even their own; cleanup of expired holds depends on managers.
+- The clerk-only `createdByUserId` predicate in `src/repositories/reservationRepository.ts:33, 42` matters for viewing, not for
+  lifecycle actions, because clerks are rejected before the service for those.
+
+**Exercise — Goal:** read the matrix. **Check:** for a CLERK calling `POST /api/reservations/<own id>/release`, state the status (403) and
+the line that decides it (`src/lib/http/request-context.ts:21-23`).

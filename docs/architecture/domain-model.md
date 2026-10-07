@@ -48,3 +48,19 @@ erDiagram
   Schema/model file: `prisma/schema.prisma` model `AuditLog`
   Primary service owner: shared across `src/services/authService.ts`, `src/services/inventoryService.ts`, `src/services/reservationService.ts`, and `src/services/alertService.ts`
   Notes: Audit writes are intentionally kept inside the same transactions as domain mutations where possible.
+
+
+## Reservation lifecycle and stock counters
+
+| Transition | Service lines | `onHandQuantity` | `reservedQuantity` |
+|---|---|---|---|
+| create (`ACTIVE`) | `src/services/reservationService.ts:94-186` | — | + line quantity |
+| release (`ACTIVE` -> `RELEASED`) | 187-246 | — | − line quantity |
+| complete (`ACTIVE` -> `COMPLETED`, not expired) | 247-316 | − line quantity | − line quantity |
+
+`availableQuantity` is always `onHandQuantity - reservedQuantity`. Expiry is stored (`expiresAt`) but no process releases expired
+holds, so an expired `ACTIVE` reservation keeps reducing availability until someone releases it. Product edits cannot push
+`onHandQuantity` below `reservedQuantity` (`src/services/inventoryService.ts:68-69`).
+
+**Exercise — Goal:** find the leak. **Check:** search `src/` and `app/` for code that reads `expiresAt` after creation; you should find only
+the completion guard at `reservationService.ts:260` and UI display.

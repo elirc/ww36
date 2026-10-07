@@ -77,3 +77,13 @@
 **What to look for:** `handleCreateReservation()` and the conditional lifecycle buttons.
 **What to trace:** It calls `src/hooks/useReservations.ts`, `src/hooks/useProducts.ts`, and `src/hooks/useCurrentUser.ts`.
 **What a junior would likely miss:** The component should reflect permissions and state, but it should not invent the rules itself.
+
+
+## Checkpoints added with the expiry guard
+
+- **Roles.** **Goal:** read `src/lib/permissions/roles.ts`. **Check:** list the permissions CLERK lacks (manageInventory, viewAlerts,
+  reconcileAlerts, manageReservationLifecycle).
+- **Reservation service.** **Goal:** read `src/services/reservationService.ts:247-316`. **Check:** name the first line that writes
+  (277) and every check before it (254, 256, 260, 267, 273).
+- **Expiry.** **Goal:** find every reader of `expiresAt`. **Check:** you find the creation schema, the completion guard and UI display —
+  and no automatic release.

@@ -42,3 +42,21 @@ Request: Reservation create payload is invalid and is rejected
 3. `src/lib/http/route-helpers.ts` — `parseJsonBody()` converts the Zod issue into `ValidationBoundaryError`.
 4. `src/lib/http/route-helpers.ts` — `withRouteHandler()` returns a JSON `422`.
 5. Returns `422` with `{ error: { code: "VALIDATION_ERROR", details: ... } }`.
+
+
+## Request: Manager completes a reservation (with line numbers)
+
+1. `app/api/reservations/[reservationId]/complete/route.ts:18` — `buildRequestContext("manageReservationLifecycle")`; CLERK gets 403
+   (`src/lib/permissions/roles.ts:17`).
+2. Route line 19 — `parseJsonBody(request, reservationLifecycleSchema)`; `reason` is optional, 5-240 characters
+   (`src/lib/validation/reservationSchemas.ts:47-49`).
+3. `src/services/reservationService.ts:252-315` — serializable transaction: visible read (254), `ACTIVE` check (256-258), expiry
+   check (260-262), per-line on-hand and reserved checks (264-275), paired decrement (277-281), alert sync (283), lifecycle update
+   to `COMPLETED` (290-299), audit `RESERVATION_COMPLETED` (301-308).
+4. Returns the mapped reservation with per-line `availableQuantity`.
+
+Two errors a caller can see from step 3: 409 "Only active reservations can be completed" and 409 "Expired reservations cannot be
+completed; release the hold first". An expired hold is still releasable through `/release`.
+
+**Exercise — Goal:** predict the counters. **Check:** for a product at on-hand 10 / reserved 4 and a 4-unit reservation that completes,
+state the counters afterwards (6 / 0) and the lines that change them (277-281).

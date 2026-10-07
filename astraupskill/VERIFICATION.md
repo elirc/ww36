@@ -13,3 +13,18 @@ The executed portable check is [`runtime-expiry.test.mjs`](../tests/runtime-expi
 ## Astra execution evidence
 
 Astra independently ran the focused production-source suite: 4 tests passed, zero failed and zero skipped. Read the [captured output](evidence/astra-crud-b01-runtime.log) and [exact command and limits](evidence/results.json). Earlier check records remain preserved in the workspace.
+
+
+## Notes on this record
+
+- The linked `evidence/astra-crud-b01-runtime.log` is not present in this repository; `evidence/results.json` is the only
+  artifact. Treat both as historical and re-run before relying on them.
+- The Vitest file now has three cases (`tests/reservation-service-transition.test.ts:33, 72, 109`), including the exact-equality
+  boundary. As stated above, the Vitest command was not run for this record; the four `node:test` cases were.
+- Neither harness touches a database, so the claim "no counter update on rejection" is about the service's call order, backed in
+  production by the serializable transaction rolling back.
+
+## What would close the remaining gap
+
+A database-backed test that seeds a product with `onHandQuantity` 10 and an expired `ACTIVE` reservation for 4, attempts completion
+(expect 409 and counters unchanged at 10/4), then releases (expect counters 10/0 and status `RELEASED`).

@@ -204,3 +204,20 @@ Junior/mid/senior differences:
   - `tests/reservation-service-transition.test.ts`: verify invalid lifecycle transitions stop before counter updates.
   - `docs/learning/flow-traces.md`: verify every function name and file path matches the real code.
 - Strong reviewer would flag: Tests that only prove happy paths while missing the security and integrity boundaries.
+
+
+## Later change — reject completion of expired holds
+
+- Purpose in one sentence: an `ACTIVE` reservation whose `expiresAt` has passed can no longer be completed (sold); it can still be released.
+- Files: `src/services/reservationService.ts:260-263` (before-state in `astraupskill/snapshots/`), `tests/reservation-service-transition.test.ts`,
+  `tests/runtime-expiry.test.mjs`.
+- Reviewer focus: the guard runs inside the transaction before any counter write; release is deliberately unchanged.
+
+## Open decision found during doc review
+
+Expired holds are never released automatically, so their units stay reserved. Options: a scheduled job that calls the existing
+release path with a system actor; computing availability with only unexpired holds; or letting clerks release their own holds.
+Each changes `src/services/reservationService.ts` or `src/lib/permissions/roles.ts`.
+
+**Exercise — Goal:** write the decision record. **Check:** pick one option, list its failure mode (for example, a job that crashes
+mid-sweep), and name the transaction boundary that keeps counters consistent.

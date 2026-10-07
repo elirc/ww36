@@ -42,3 +42,23 @@ A more thorough production suite would add:
 - a manager visibility success case
 - a route-level test for `app/api/reservations/[reservationId]/route.ts`
 - a future tenant-isolation variant if the app becomes multi-tenant
+
+
+## Tests added with the expiry guard
+
+- `tests/reservation-service-transition.test.ts:72` — completing an expired active reservation raises a conflict.
+- `tests/reservation-service-transition.test.ts:109` — `expiresAt` equal to now counts as expired.
+- `tests/runtime-expiry.test.mjs` (lines 34, 40, 47, 58) — a `node:test` lab run with `node --experimental-vm-modules --test`: past and
+  exact expiry reject with no writes, a future completion performs the stock, lifecycle, audit and alert writes, and release of an
+  expired hold still works.
+
+## Still missing
+
+| Test | Would expose | Location |
+|---|---|---|
+| Availability with an expired hold | Expired holds keep stock reserved | `src/services/reservationService.ts`, no sweep |
+| Two concurrent creates for the last units | Behaviour under `Serializable` contention | `reservationService.ts:95-185` |
+| Hold with a ten-year expiry | No maximum on `expiresAt` | `src/lib/validation/reservationSchemas.ts:19, 36` |
+
+**Exercise — Goal:** write the first one. **Check:** seed or mock a product at 10/4 with an expired 4-unit hold, list products, and assert
+`availableQuantity` is 6; then write down what you think it should be.

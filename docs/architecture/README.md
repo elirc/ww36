@@ -50,3 +50,16 @@ Multi-tenancy is not included. The product description is a small store, so a si
 - `docs/`
   Example: `docs/architecture/request-lifecycle.md` traces requests through real files in order.
   Example: `docs/learning/flow-traces.md` maps user actions to function calls across the codebase.
+
+
+## Layout note and runtime facts
+
+- Route handlers live in the top-level `app/` directory, while everything else is under `src/` (for example
+  `app/api/reservations/[reservationId]/complete/route.ts` imports `@/services/reservationService`).
+- Every reservation mutation is a `Serializable` Prisma transaction (`src/services/reservationService.ts:183, 243, 313`) with no retry
+  wrapper.
+- Validation failures map to 422 `VALIDATION_ERROR` (`src/lib/http/errors.ts:45`), domain conflicts to 409.
+- Expiry is enforced only at completion (`reservationService.ts:260-262`); there is no background release of expired holds.
+
+**Exercise — Goal:** confirm the layering. **Check:** open any file under `app/api/` and confirm it only builds the request context, parses
+the body and calls one service method inside `withRouteHandler`.

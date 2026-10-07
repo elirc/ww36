@@ -55,3 +55,19 @@
 - What it calls: `src/hooks/useReservations.ts`, `src/hooks/useProducts.ts`, and `src/hooks/useCurrentUser.ts`.
 - What would break or become insecure if this file were wrong: The operator could be offered actions their role cannot actually execute, causing noisy failures and confusing UX.
 - What a junior engineer would likely miswrite here: They would duplicate permission logic in JSX and let it drift from the server checks.
+
+
+## Load-bearing lines (quick index)
+
+| File | Line(s) | Why |
+|---|---|---|
+| `src/lib/permissions/roles.ts` | 10-18 | Whole role matrix |
+| `src/repositories/reservationRepository.ts` | 33, 42 | Clerk visibility predicate |
+| `src/services/reservationService.ts` | 115-125 | Availability check at creation |
+| `src/services/reservationService.ts` | 260-262 | Expired holds cannot be completed |
+| `src/services/reservationService.ts` | 203-205, 273-275 | Drift detection before decrementing |
+| `src/services/inventoryService.ts` | 68-69 | On-hand cannot drop below reserved |
+| `src/repositories/productRepository.ts` | 61-85 | Unguarded counter writes — the service must check first |
+
+**Exercise — Goal:** rank by blast radius. **Check:** pick the row whose removal would most quickly oversell stock and justify it in
+one sentence (the creation availability check, 115-125).

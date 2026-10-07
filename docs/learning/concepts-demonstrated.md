@@ -49,3 +49,18 @@ Risk if wrong: Clerks can enumerate or inspect reservations created by coworkers
 Where to look: `docs/architecture/auth-and-permissions.md` — the Multi-Tenancy section lists the exact files that would need `tenantId` support.
 Also see: `src/types/auth.ts` and `src/lib/http/request-context.ts` as the future context injection points.
 Risk if wrong: A future tenant migration becomes a rewrite instead of a contained repository and context change.
+
+
+## Time-bounded transitions
+
+Where to look: `src/services/reservationService.ts:260-262` — completion re-checks `expiresAt` against the current clock inside the
+transaction.
+Also see: `tests/runtime-expiry.test.mjs:34-58`.
+Risk if wrong: a stale hold becomes a sale.
+Gap: nothing releases expired holds, so their units stay reserved until a manager acts.
+
+## Paired counters
+
+Where to look: `src/repositories/productRepository.ts:61-85` — `reservedQuantity` alone for create and release; `onHandQuantity` and
+`reservedQuantity` together for completion.
+Risk if wrong: `availableQuantity` (`src/services/inventoryService.ts:27`) drifts from reality.

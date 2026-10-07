@@ -65,3 +65,16 @@
 7. `src/repositories/alertRepository.ts` — `findByProductId()` and `upsertByProductId()` persist the current alert state.
 8. `src/repositories/auditLogRepository.ts` — `create()` records the reconciliation job.
 9. Returns `{ reconciledCount, alerts }` and invalidates alert and product caches.
+
+
+## Flow: Manager releases an expired hold
+
+1. `src/components/inventory/reservation-panel.tsx` — the release action calls the reservations hook.
+2. `app/api/reservations/[reservationId]/release/route.ts` — `buildRequestContext("manageReservationLifecycle")`, parse the optional reason.
+3. `src/services/reservationService.ts:187-246` — visible read, `ACTIVE` check (no expiry check), per-line drift check (203-205),
+   `reservedQuantity` decrement (207-211), alert sync (213), lifecycle `RELEASED` with the reason appended to notes (216-229), audit
+   `RESERVATION_RELEASED` (231-238).
+4. Returns the mapped reservation; availability for each product rises by the released quantity.
+
+**Exercise — Goal:** compare with completion. **Check:** state which counter release leaves untouched (`onHandQuantity`) and why that is
+correct for a hold that never became a sale.
